@@ -7,10 +7,28 @@ Intents) track** — confidential intents for AI agents, DeFi and payments.
 
 ## Problem
 
-Give an AI agent a wallet and one prompt injection drains it. Give it a
+Give an AI agent a wallet and one prompt injection drains it: worst-case
+loss is the entire balance `B`, to any address, with no expiry. Give it a
 public spending limit and everyone — competitors, MEV bots, the payee —
-learns exactly how much it can be squeezed for. Agent payments need both
-**bounded authority** and **confidentiality**.
+learns exactly how much it can be squeezed for: the payee prices to the
+limit, strategy leaks, and an attacker knows precisely what is
+extractable. Agent payments need both **bounded authority** and
+**confidentiality**.
+
+## Solution, in one paragraph
+
+The owner escrows funds under salted hash commitments to a hidden mandate
+(payee `P`, cumulative limit `L`, expiry `T`):
+`C_L = keccak256(L, s_L)` with a secret 256-bit salt, so recovering `L`
+costs ~2^255 hashes even though `L` itself is a guessable round number.
+The contract releases only if the reveal matches the commitments, the
+caller is the agent, the mandate is unexpired, and cumulative released
+`R + amount ≤ L` — hence the invariant `R ≤ min(L, E)` at all times, and
+even a stolen agent key can extract at most `min(L, E)`, only to `P`,
+only before `T`. A refused intent is recorded only as
+`keccak256(amount, payee, nonce)`, which does not contain `L` at all.
+Full model, proof sketch, attack table and honest limitations:
+**[WHITEPAPER.md](WHITEPAPER.md)**.
 
 ## How it works
 
@@ -60,7 +78,7 @@ learns exactly how much it can be squeezed for. Agent payments need both
 ```bash
 npm install
 npm run compile   # solc -> output/ConfidentialMandate.json
-npm test          # 7 tests on a local EVM (ganache)
+npm test          # 9 tests on a local EVM (ganache)
 npm run demo      # end-to-end: release + 2 blocked intents + 1Click dry quote
 ```
 
@@ -82,8 +100,10 @@ The deploy script refuses any chainId other than BSC testnet (97).
 - `agent/mandate.mjs` — private mandate + intent check
 - `agent/oneclick.mjs` — NEAR Intents 1Click dry-quote client
 - `agent/agent.mjs` — end-to-end demo
-- `tests/run.mjs` — 7 tests (release, over-limit revert, bad reveal,
-  non-agent, blocked-hash, private checks, refund)
+- `tests/run.mjs` — 9 tests (7 unit + 200-op randomised property test of
+  the invariant `R ≤ min(L, E)` + commitment dictionary-attack test)
+- `WHITEPAPER.md` — problem statement, commitment math, invariant proof,
+  attack table, comparison, limitations
 - `web/index.html` — demo page
 - `DEMO_SCRIPT.md` — video pitch script
 

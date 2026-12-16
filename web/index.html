@@ -254,11 +254,11 @@
     <a class="btn btn-ghost" href="https://github.com/YousufAziz1/confidential-mandate-agent" target="_blank" rel="noopener">View code on GitHub ↗</a>
   </div>
   <div class="statusline" aria-label="Project status">
-    <span>Tests <b>7/7 passing</b></span><span>License <b>MIT</b></span>
+    <span>Tests <b>9/9 passing</b></span><span>License <b>MIT</b></span>
     <span>Deploy <b>BSC testnet script</b></span><span>Track <b>NEAR Intents</b></span>
   </div>
   <div class="stats">
-    <div class="stat"><div class="n">7 / 7</div><div class="l">tests passing (local EVM)</div></div>
+    <div class="stat"><div class="n">9 / 9</div><div class="l">tests passing (local EVM)</div></div>
     <div class="stat"><div class="n">0</div><div class="l">mandate details revealed on a block</div></div>
     <div class="stat"><div class="n">Hash-only</div><div class="l">on-chain record of blocked intents</div></div>
     <div class="stat"><div class="n">1Click</div><div class="l">NEAR Intents dry-quote leg</div></div>
@@ -349,6 +349,45 @@
   </div>
 </section>
 
+<section id="math" aria-label="The problem and the math">
+  <div class="kicker">The problem / The math</div>
+  <h2>Why the bounds must be hidden — and why they hold</h2>
+  <p class="lead">Give an agent a raw key and one prompt injection drains the whole
+  balance <code>B</code>, to any address, forever. Give it a <i>public</i> limit and the
+  payee prices to exactly that limit, competitors read your strategy, and an attacker
+  knows precisely how much is extractable. The mandate must be enforceable by contract
+  and confidential at the same time.</p>
+  <div class="grid2">
+    <div class="card">
+      <h3 style="margin-top:0">Commitments hide low-entropy secrets</h3>
+      <p>A limit like 0.02 is guessable, so a bare hash hides nothing — an attacker hashes
+      every plausible limit and matches. With a secret 256-bit salt:</p>
+      <pre>C_L = keccak256(L, s_L),   s_L ← {0,1}^256
+work to recover L ≈ 2^255 hashes
+≈ 10^51 years at 10^18 hashes/sec</pre>
+      <p style="margin-bottom:0">And binding cuts the other way: nobody can later claim a
+      different limit without a second-preimage attack on a fixed 256-bit output.
+      The enforced limit is provably the chosen limit.</p>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">The invariant, proved by induction</h3>
+      <pre>R ≤ min(L, E)        at all times
+E = R + (E − R)      released + refundable
+loss if agent key stolen ≤ min(L, E),
+  payable only to P, only before T</pre>
+      <p style="margin-bottom:0">Every transition is checked before any effect; a failed
+      check reverts atomically; state updates before external calls, so reentrancy sees
+      the new <code>R</code>. A blocked attempt publishes only
+      <code>keccak256(amount, payee, nonce)</code> — it does not contain <code>L</code>
+      at all, so a refusal leaks nothing about the limit.</p>
+    </div>
+  </div>
+  <p style="margin-top:18px">Full model, attack table, comparison with multisig / session
+  keys / public mandates, and honest limitations (not ZK; first release reveals the
+  mandate — rotate per task):
+  <a href="https://github.com/YousufAziz1/confidential-mandate-agent/blob/main/WHITEPAPER.md" target="_blank" rel="noopener">WHITEPAPER.md ↗</a></p>
+</section>
+
 <section id="architecture" aria-label="Architecture">
   <div class="kicker">Architecture</div>
   <h2>Commitment escrow today, confidential settlement next</h2>
@@ -380,7 +419,7 @@
 
 <section id="tests" aria-label="Tests">
   <div class="kicker">Verification</div>
-  <h2>7 / 7 tests passing</h2>
+  <h2>9 / 9 tests passing</h2>
   <div class="grid2">
     <div class="card">
       <ul class="tests">
@@ -391,13 +430,15 @@
         <li><span class="tick">✓</span> Blocked attempts record only the intent hash; funds untouched</li>
         <li><span class="tick">✓</span> Private checks catch wrong payee, expiry and over-limit</li>
         <li><span class="tick">✓</span> Owner refund closes the mandate</li>
+        <li><span class="tick">✓</span> Property test: 200 randomised ops, invariant R ≤ min(L, E) checked after every op</li>
+        <li><span class="tick">✓</span> Commitments: dictionary attack without the salt never matches</li>
       </ul>
     </div>
     <div class="card">
       <h3 style="margin-top:0">Run it yourself</h3>
       <pre>npm install
 npm run compile   # solc → contract artifact
-npm test          # 7 tests, local EVM
+npm test          # 9 tests, local EVM
 npm run demo      # release + 2 blocked intents
                   # + 1Click dry quote</pre>
       <p style="color:var(--muted); font-size:14.5px; margin-bottom:0">
@@ -440,7 +481,7 @@ npm run demo      # release + 2 blocked intents
     </ul></div>
   </div>
   <div class="foot-base">
-    <span>Tests 7/7 · MIT licensed · BSC testnet deploy script</span>
+    <span>Tests 9/9 · MIT licensed · BSC testnet deploy script</span>
     <span class="right"><a href="#main">Back to top ↑</a></span>
   </div>
 </div></footer>

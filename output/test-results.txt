@@ -5,4 +5,7 @@ ok - non-agent cannot propose or record blocked
 ok - blocked attempt recorded as hash only, counters move, funds don't
 ok - agent private check: wrong payee / expired / over limit
 ok - owner refund returns remaining escrow, then mandate is closed
-7 tests passed
+   (200 ops: 6 releases, 38 blocked records, R=0.02 of L=0.02)
+ok - property: 200 randomised ops never break R <= min(L, E), funds conserved
+ok - commitments: same limit, different salts -> unrelated; dictionary without salt fails
+9 tests passed
