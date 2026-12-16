@@ -1,34 +1,431 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Confidential Mandate Agent</title>
-<style>body{font-family:system-ui;background:#0a0e18;color:#e8edf7;margin:0;padding:40px 20px}main{max-width:760px;margin:auto}
-h1{font-size:2.2rem}.y{color:#ffc107}.card{background:#141c2e;border:1px solid #2a3a5c;border-radius:14px;padding:18px;margin:14px 0}
-code{color:#8fd3ff;word-break:break-all}button{background:#ffc107;border:0;border-radius:10px;padding:10px 18px;font-weight:700;cursor:pointer}
-input{background:#0a0e18;color:#fff;border:1px solid #2a3a5c;border-radius:8px;padding:9px;width:120px}</style></head>
-<body><main>
-<h1>Confidential <span class="y">Mandate</span> Agent</h1>
-<p>An AI agent that can pay — but never beyond a mandate nobody else can see.
-The owner escrows funds under hash commitments (payee, limit, expiry).
-The agent checks intents privately; over-limit attempts are blocked and
-recorded on-chain only as an opaque intent hash. The limit is never revealed.</p>
-<div class="card"><b>Try the private check</b> (runs locally in your browser; hidden limit = 0.02, hidden payee = the demo payee)<br><br>
-Amount: <input id="amt" type="number" step="0.001" value="0.01"> tBNB
-<button onclick="check()">Propose intent</button>
-<p id="out"></p></div>
-<div class="card"><b>How it works</b>
-<ol><li>Owner creates mandate: only commitments + escrow go on-chain (BSC testnet).</li>
-<li>Agent proposes a payment intent and checks it against the private mandate.</li>
-<li>Fits → contract verifies the reveal against commitments and releases.</li>
-<li>Doesn't fit → blocked; on-chain record is just <code>keccak256(amount, payee, nonce)</code>.</li>
-<li>Cross-chain leg quotes via NEAR Intents 1Click (dry quote); production settlement via Confidential Intents' private shard.</li></ol></div>
-<p>Code, tests and demo: see the GitHub repo linked from the submission.
-Built for BNB Chain Privacy Hackathon — NEAR Intents track.</p>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Confidential Mandate Agent — BNB Privacy Hackathon · NEAR Intents</title>
+<meta name="description" content="An AI agent that can pay, but never beyond a mandate nobody else can see. Commitment escrow + private agent check for confidential intents.">
+<style>
+  :root{
+    --bg:#070a12; --bg2:#0b101d; --card:#101827; --card2:#0d1422;
+    --line:#1f2c47; --line2:#2a3a5c; --text:#eef2fb; --muted:#9fb0cc; --dim:#6f81a3;
+    --gold:#f0b90b; --gold2:#ffd84d; --green:#2ee6a8; --red:#ff5d73; --blue:#6ec3ff;
+    --radius:18px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; color:var(--text); background:var(--bg);
+    font-family:ui-sans-system,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.6; -webkit-font-smoothing:antialiased;
+    background-image:
+      radial-gradient(900px 480px at 85% -10%, rgba(240,185,11,.14), transparent 60%),
+      radial-gradient(800px 500px at -10% 10%, rgba(64,120,255,.16), transparent 60%),
+      radial-gradient(700px 500px at 50% 110%, rgba(46,230,168,.08), transparent 60%);
+    background-attachment:fixed;
+  }
+  a{color:var(--gold2); text-decoration:none}
+  a:hover{text-decoration:underline}
+  code, .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.86em; word-break:break-all}
+  .wrap{max-width:1080px; margin:0 auto; padding:0 20px}
+
+  /* nav */
+  nav{position:sticky; top:0; z-index:10; backdrop-filter:blur(10px);
+      background:rgba(7,10,18,.78); border-bottom:1px solid var(--line)}
+  .nav-in{display:flex; align-items:center; gap:14px; padding:14px 0; flex-wrap:wrap}
+  .logo{display:flex; align-items:center; gap:11px; font-weight:800; letter-spacing:.2px}
+  .logo-mark{width:36px; height:36px; border-radius:11px; display:grid; place-items:center;
+    background:linear-gradient(135deg,var(--gold),#b8860b); color:#14100a; font-weight:900; font-size:17px;
+    box-shadow:0 6px 22px rgba(240,185,11,.35)}
+  .nav-links{margin-left:auto; display:flex; gap:20px; font-size:14px}
+  .nav-links a{color:var(--muted)} .nav-links a:hover{color:var(--text); text-decoration:none}
+  .pill{display:inline-flex; align-items:center; gap:7px; font-size:12.5px; font-weight:700;
+    padding:5px 12px; border-radius:999px; border:1px solid var(--line2); color:var(--muted); background:rgba(255,255,255,.03)}
+  .dot{width:8px; height:8px; border-radius:50%; background:var(--green); box-shadow:0 0 10px var(--green)}
+
+  /* hero */
+  .hero{padding:72px 0 34px; text-align:center}
+  .hero .pill{margin-bottom:22px}
+  h1{font-size:clamp(2.3rem,6vw,4rem); line-height:1.08; margin:0 0 18px; letter-spacing:-.02em}
+  h1 .gold{background:linear-gradient(92deg,var(--gold2),var(--gold) 55%,#ff9d2e);
+    -webkit-background-clip:text; background-clip:text; color:transparent}
+  .sub{max-width:720px; margin:0 auto; color:var(--muted); font-size:clamp(1rem,2.4vw,1.18rem)}
+  .sub b{color:var(--text)}
+  .cta{display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-top:30px}
+  .btn{display:inline-flex; align-items:center; gap:9px; padding:13px 24px; border-radius:13px;
+    font-weight:800; font-size:15px; border:1px solid transparent; cursor:pointer; transition:transform .12s, box-shadow .12s}
+  .btn:hover{text-decoration:none; transform:translateY(-1px)}
+  .btn-gold{background:linear-gradient(135deg,var(--gold2),var(--gold)); color:#171204;
+    box-shadow:0 10px 30px rgba(240,185,11,.28)}
+  .btn-ghost{background:rgba(255,255,255,.04); color:var(--text); border-color:var(--line2)}
+  .stats{display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin:44px 0 8px}
+  .stat{background:linear-gradient(180deg,var(--card),var(--card2)); border:1px solid var(--line);
+    border-radius:var(--radius); padding:18px 14px; text-align:center}
+  .stat .n{font-size:1.55rem; font-weight:900; letter-spacing:-.01em}
+  .stat .l{color:var(--dim); font-size:12.5px; margin-top:2px}
+
+  section{padding:44px 0 6px}
+  .kicker{color:var(--gold); font-weight:800; font-size:12.5px; letter-spacing:.16em; text-transform:uppercase}
+  h2{font-size:clamp(1.5rem,3.6vw,2.1rem); margin:8px 0 10px; letter-spacing:-.015em}
+  .lead{color:var(--muted); max-width:760px; margin:0 0 22px}
+  .card{background:linear-gradient(180deg,var(--card),var(--card2)); border:1px solid var(--line);
+    border-radius:var(--radius); padding:24px}
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:16px}
+  .grid3{display:grid; grid-template-columns:repeat(3,1fr); gap:16px}
+  .grid4{display:grid; grid-template-columns:repeat(4,1fr); gap:16px}
+
+  /* demo */
+  .demo{border-color:var(--line2); box-shadow:0 24px 60px rgba(0,0,0,.45)}
+  .demo-head{display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:6px}
+  .demo-head h3{margin:0; font-size:1.2rem}
+  .commitments{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin:16px 0}
+  .commit{background:#0a0f1c; border:1px dashed var(--line2); border-radius:13px; padding:13px 15px}
+  .commit .k{font-size:11.5px; font-weight:800; letter-spacing:.12em; text-transform:uppercase; color:var(--dim)}
+  .commit .v{color:var(--blue); margin-top:4px}
+  .commit .note{color:var(--dim); font-size:12px; margin-top:3px}
+  .controls{display:grid; grid-template-columns:1fr 1fr auto; gap:12px; align-items:end; margin-top:8px}
+  label.f{display:block; font-size:12.5px; font-weight:700; color:var(--muted); margin-bottom:7px}
+  input[type=number], select{width:100%; background:#0a0f1c; color:var(--text);
+    border:1px solid var(--line2); border-radius:12px; padding:13px 14px; font-size:16px; outline:none}
+  input[type=number]:focus, select:focus{border-color:var(--gold)}
+  .presets{display:flex; gap:9px; flex-wrap:wrap; margin-top:14px}
+  .chip{background:rgba(255,255,255,.04); border:1px solid var(--line2); color:var(--muted);
+    padding:8px 14px; border-radius:999px; font-size:13px; font-weight:700; cursor:pointer}
+  .chip:hover{color:var(--text); border-color:var(--gold)}
+  .result{margin-top:18px; border-radius:14px; padding:18px; border:1px solid var(--line);
+    background:#0a0f1c; min-height:86px; display:flex; flex-direction:column; justify-content:center}
+  .result .verdict{font-size:1.25rem; font-weight:900; letter-spacing:.02em}
+  .result.ok{border-color:rgba(46,230,168,.55); background:linear-gradient(180deg,rgba(46,230,168,.10),#0a0f1c)}
+  .result.ok .verdict{color:var(--green)}
+  .result.bad{border-color:rgba(255,93,115,.55); background:linear-gradient(180deg,rgba(255,93,115,.10),#0a0f1c)}
+  .result.bad .verdict{color:var(--red)}
+  .result p{margin:6px 0 0; color:var(--muted); font-size:14.5px}
+  .result code{color:var(--blue)}
+  .ledger{margin-top:16px; display:grid; grid-template-columns:repeat(3,1fr); gap:12px; text-align:center}
+  .ledger div{background:#0a0f1c; border:1px solid var(--line); border-radius:13px; padding:12px}
+  .ledger .n{font-weight:900; font-size:1.15rem}
+  .ledger .l{color:var(--dim); font-size:12px}
+  .log{margin-top:16px; font-size:13px; color:var(--dim); max-height:150px; overflow:auto}
+  .log div{padding:7px 0; border-top:1px solid var(--line)}
+  .log .ok{color:var(--green); font-weight:800} .log .bad{color:var(--red); font-weight:800}
+
+  /* steps / architecture */
+  .step .num{width:34px; height:34px; border-radius:10px; display:grid; place-items:center; font-weight:900;
+    background:rgba(240,185,11,.13); color:var(--gold2); border:1px solid rgba(240,185,11,.4); margin-bottom:13px}
+  .step h3, .arch h3{margin:0 0 8px; font-size:1.05rem}
+  .step p, .arch p{margin:0; color:var(--muted); font-size:14.5px}
+  .arch .tag{display:inline-block; font-size:11px; font-weight:800; letter-spacing:.1em; text-transform:uppercase;
+    padding:3px 10px; border-radius:999px; margin-bottom:12px}
+  .tag-live{background:rgba(46,230,168,.13); color:var(--green); border:1px solid rgba(46,230,168,.45)}
+  .tag-quote{background:rgba(110,195,255,.12); color:var(--blue); border:1px solid rgba(110,195,255,.45)}
+  .tag-prod{background:rgba(240,185,11,.12); color:var(--gold2); border:1px solid rgba(240,185,11,.45)}
+
+  /* tests + honesty */
+  .tests{list-style:none; margin:0; padding:0}
+  .tests li{display:flex; gap:11px; padding:10px 0; border-top:1px solid var(--line); color:var(--muted); font-size:14.5px}
+  .tests li:first-child{border-top:0}
+  .tick{color:var(--green); font-weight:900; flex:none}
+  .honest li{margin-bottom:9px; color:var(--muted); font-size:14.5px}
+  .honest b{color:var(--text)}
+  pre{background:#0a0f1c; border:1px solid var(--line); border-radius:13px; padding:16px; overflow:auto;
+    font-size:13.5px; color:#cfe0ff; margin:0}
+  footer{margin-top:60px; border-top:1px solid var(--line); padding:30px 0 44px; color:var(--dim); font-size:14px}
+  .foot-in{display:flex; gap:16px; flex-wrap:wrap; align-items:center}
+  .foot-in .right{margin-left:auto}
+
+  @media (max-width:860px){
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .grid2,.grid3,.grid4{grid-template-columns:1fr}
+    .commitments{grid-template-columns:1fr}
+    .controls{grid-template-columns:1fr}
+    .controls .btn{width:100%; justify-content:center}
+    .nav-links{display:none}
+    .hero{padding-top:48px}
+  }
+</style>
+</head>
+<body>
+
+<nav><div class="wrap nav-in">
+  <div class="logo"><span class="logo-mark">CM</span> Confidential Mandate Agent</div>
+  <div class="nav-links">
+    <a href="#demo">Live demo</a><a href="#how">How it works</a>
+    <a href="#architecture">Architecture</a><a href="#tests">Tests</a>
+    <a href="https://github.com/YousufAziz1/confidential-mandate-agent" target="_blank" rel="noopener">GitHub ↗</a>
+  </div>
+</div></nav>
+
+<header class="wrap hero">
+  <span class="pill"><span class="dot"></span> BNB Chain Privacy Hackathon · NEAR Intents track</span>
+  <h1>An AI agent that can pay —<br>but never beyond a <span class="gold">mandate nobody can see</span>.</h1>
+  <p class="sub">Give an agent a wallet and one prompt injection drains it. Publish its spending
+  limit and everyone learns how much it can be squeezed for. Confidential Mandate Agent gives
+  agents <b>bounded authority</b> and <b>confidentiality</b> at the same time: the payee, limit
+  and expiry live on-chain only as hash commitments.</p>
+  <div class="cta">
+    <a class="btn btn-gold" href="#demo">▶ Try the live private check</a>
+    <a class="btn btn-ghost" href="https://github.com/YousufAziz1/confidential-mandate-agent" target="_blank" rel="noopener">View code on GitHub ↗</a>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="n">7 / 7</div><div class="l">tests passing (local EVM)</div></div>
+    <div class="stat"><div class="n">0</div><div class="l">mandate details revealed on a block</div></div>
+    <div class="stat"><div class="n">Hash-only</div><div class="l">on-chain record of blocked intents</div></div>
+    <div class="stat"><div class="n">1Click</div><div class="l">NEAR Intents dry-quote leg</div></div>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section id="demo">
+  <div class="kicker">Live demo · runs in your browser</div>
+  <h2>Propose a payment intent</h2>
+  <p class="lead">This mirrors the real agent check (<code>agent/mandate.mjs</code>). The mandate
+  below is hidden — you only see its commitments. Try a normal payment, then try to break it:
+  an over-limit “prompt-injected” payment, or paying the wrong address. Blocked attempts reveal
+  nothing but an opaque intent hash.</p>
+
+  <div class="card demo">
+    <div class="demo-head">
+      <h3>🔒 Hidden mandate</h3>
+      <span class="pill">escrowed 0.05 tBNB · demo values</span>
+    </div>
+    <div class="commitments">
+      <div class="commit"><div class="k">Payee commitment</div>
+        <div class="v mono" id="c-payee">computing…</div>
+        <div class="note">keccak256(payee, salt) on-chain</div></div>
+      <div class="commit"><div class="k">Limit commitment</div>
+        <div class="v mono" id="c-limit">computing…</div>
+        <div class="note">the limit itself is never published</div></div>
+      <div class="commit"><div class="k">Expiry commitment</div>
+        <div class="v mono" id="c-expiry">computing…</div>
+        <div class="note">revealed only in a releasing tx</div></div>
+    </div>
+
+    <div class="controls">
+      <div>
+        <label class="f" for="amt">Amount (tBNB)</label>
+        <input id="amt" type="number" step="0.001" min="0" value="0.01">
+      </div>
+      <div>
+        <label class="f" for="payee">Payee</label>
+        <select id="payee">
+          <option value="demo">Demo payee (the mandated one)</option>
+          <option value="attacker">Unknown address (attacker)</option>
+        </select>
+      </div>
+      <button class="btn btn-gold" id="propose" type="button">Propose intent →</button>
+    </div>
+
+    <div class="presets">
+      <button class="chip" type="button" data-preset="ok">✓ Normal payment · 0.01</button>
+      <button class="chip" type="button" data-preset="inject">⚠ Prompt injection · pay 1.0</button>
+      <button class="chip" type="button" data-preset="wrong">⚠ Wrong payee · 0.01</button>
+    </div>
+
+    <div class="result" id="result" aria-live="polite">
+      <div class="verdict" style="color:var(--muted)">Waiting for an intent…</div>
+      <p>The agent checks privately against the hidden mandate before anything touches the chain.</p>
+    </div>
+
+    <div class="ledger">
+      <div><div class="n" id="led-escrow">0.050</div><div class="l">escrow remaining (tBNB)</div></div>
+      <div><div class="n" id="led-released">0</div><div class="l">payments released</div></div>
+      <div><div class="n" id="led-blocked">0</div><div class="l">intents blocked (hash-only)</div></div>
+    </div>
+    <div class="log" id="log"></div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="kicker">How it works</div>
+  <h2>Bounded authority, without publishing the bounds</h2>
+  <p class="lead">The owner decides the rules once. The agent can act on its own inside them —
+  and physically cannot act outside them, even if it is manipulated.</p>
+  <div class="grid4">
+    <div class="card step"><div class="num">1</div><h3>Owner sets a hidden mandate</h3>
+      <p>Payee, total limit and expiry are escrowed in the <code>ConfidentialMandate</code> contract
+      as salted hash commitments. On-chain: commitments, balance, counters — nothing else.</p></div>
+    <div class="card step"><div class="num">2</div><h3>Agent checks privately</h3>
+      <p>The agent proposes a payment intent and checks it against the mandate off-chain.
+      It never holds the owner's keys.</p></div>
+    <div class="card step"><div class="num">3</div><h3>Fits → released</h3>
+      <p>The reveal is verified against the commitments, limit and expiry are enforced by the
+      contract, and funds release to the mandated payee.</p></div>
+    <div class="card step"><div class="num">4</div><h3>Doesn't fit → blocked, silently</h3>
+      <p>Over-limit, wrong payee or expired: the only on-chain record is
+      <code>keccak256(amount, payee, nonce)</code>. The limit is never revealed by a block.</p></div>
+  </div>
+</section>
+
+<section id="architecture">
+  <div class="kicker">Architecture</div>
+  <h2>Commitment escrow today, confidential settlement next</h2>
+  <p class="lead">Built honestly around what is publicly available now — and designed to plug
+  into NEAR Confidential Intents when partner access opens.</p>
+  <div class="grid2">
+    <div class="card arch"><span class="tag tag-live">Implemented · tested</span>
+      <h3>Commitment escrow (Solidity)</h3>
+      <p><code>ConfidentialMandate.sol</code> holds the funds and the commitments. It verifies
+      reveals, enforces limit + expiry, records blocked intents as hashes only, and lets the
+      owner refund. BSC testnet deploy script included (chainId 97 enforced).</p></div>
+    <div class="card arch"><span class="tag tag-live">Implemented · tested</span>
+      <h3>Private agent check</h3>
+      <p><code>agent/mandate.mjs</code> keeps the mandate private and screens every intent before
+      it reaches the chain — the same logic running in the demo above. End-to-end demo:
+      one release, two blocked intents.</p></div>
+    <div class="card arch"><span class="tag tag-quote">Integrated · dry quote</span>
+      <h3>NEAR Intents 1Click</h3>
+      <p>The cross-chain leg asks 1Click for a dry quote (<code>agent/oneclick.mjs</code>) —
+      keyless and free, no funds move. 1Click is mainnet-only with no public testnet, so the
+      demo never sends a deposit.</p></div>
+    <div class="card arch"><span class="tag tag-prod">Production path</span>
+      <h3>Confidential Intents private shard</h3>
+      <p>Real Confidential Intents settle on NEAR's private shard behind partner access.
+      In production the release settles there, so even settlement details stay shielded.
+      This project is the mandate + agent layer that plugs into it.</p></div>
+  </div>
+</section>
+
+<section id="tests">
+  <div class="kicker">Verification</div>
+  <h2>7 / 7 tests passing</h2>
+  <div class="grid2">
+    <div class="card">
+      <ul class="tests">
+        <li><span class="tick">✓</span> Compliant payment releases to the mandated payee</li>
+        <li><span class="tick">✓</span> Over-limit payment reverts — even with a correct reveal</li>
+        <li><span class="tick">✓</span> Wrong-salt / bad reveal reverts</li>
+        <li><span class="tick">✓</span> Non-agent caller cannot propose payments</li>
+        <li><span class="tick">✓</span> Blocked attempts record only the intent hash; funds untouched</li>
+        <li><span class="tick">✓</span> Private checks catch wrong payee, expiry and over-limit</li>
+        <li><span class="tick">✓</span> Owner refund closes the mandate</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Run it yourself</h3>
+      <pre>npm install
+npm run compile   # solc → contract artifact
+npm test          # 7 tests, local EVM
+npm run demo      # release + 2 blocked intents
+                  # + 1Click dry quote</pre>
+      <p style="color:var(--muted); font-size:14.5px; margin-bottom:0">
+      Full source, tests and demo script:
+      <a href="https://github.com/YousufAziz1/confidential-mandate-agent" target="_blank" rel="noopener">github.com/YousufAziz1/confidential-mandate-agent ↗</a></p>
+    </div>
+  </div>
+</section>
+
+<section id="honesty">
+  <div class="kicker">Honest privacy scope</div>
+  <h2>What is hidden, and what is not</h2>
+  <div class="card">
+    <ul class="honest" style="margin:0; padding-left:20px">
+      <li><b>Hidden:</b> payee, limit and expiry at rest — and on every blocked attempt. A block reveals only an opaque hash.</li>
+      <li><b>Visible:</b> a successful payment on a public chain is visible in that transaction. That is the public-settlement boundary; Confidential Intents' private shard is the production path that removes it.</li>
+      <li><b>Not ZK:</b> this is commitment-based confidentiality. A future version can replace the reveal with a range proof so even successful payments hide the limit.</li>
+      <li><b>Demo scope:</b> local EVM demo + BSC testnet deploy script. Not audited — do not use with real funds.</li>
+    </ul>
+  </div>
+</section>
+
+</main>
+
+<footer><div class="wrap foot-in">
+  <div class="logo"><span class="logo-mark">CM</span> Confidential Mandate Agent</div>
+  <span>Built for the BNB Chain Privacy Hackathon — NEAR Intents track.</span>
+  <span class="right"><a href="https://github.com/YousufAziz1/confidential-mandate-agent" target="_blank" rel="noopener">GitHub ↗</a> · MIT licensed</span>
+</div></footer>
+
 <script>
-async function sha(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));
-return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
-async function check(){const a=parseFloat(document.getElementById('amt').value);
-const out=document.getElementById('out');
-if(a<=0.02){out.innerHTML='✅ RELEASED '+a+' tBNB — mandate matched, contract verified the reveal.'}
-else{const h=await sha(a+':payee:'+Math.random());
-out.innerHTML='🚫 BLOCKED — over the hidden limit. On-chain record would be only intent hash <code>0x'+h.slice(0,32)+'…</code> The limit itself is not revealed.'}}
-</script></main></body></html>
+(function(){
+  // Demo mandate (mirrors agent/mandate.mjs logic; values are demo-only).
+  var LIMIT = 0.02, PAYEE = "demo", ESCROW = 0.05;
+  var released = 0, blocked = 0, nonce = 0;
+
+  function sha256(s){
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)).then(function(b){
+      return Array.prototype.map.call(new Uint8Array(b), function(x){
+        return x.toString(16).padStart(2,"0");
+      }).join("");
+    });
+  }
+  function short(h){ return "0x" + h.slice(0,18) + "…" + h.slice(-6); }
+
+  // Show mandate commitments as hashes (SHA-256 here for the browser demo;
+  // the contract uses salted keccak256 commitments).
+  sha256("payee:demo-payee:salt").then(function(h){
+    document.getElementById("c-payee").textContent = short(h); });
+  sha256("limit:hidden:salt").then(function(h){
+    document.getElementById("c-limit").textContent = short(h); });
+  sha256("expiry:hidden:salt").then(function(h){
+    document.getElementById("c-expiry").textContent = short(h); });
+
+  var amtEl = document.getElementById("amt"),
+      payeeEl = document.getElementById("payee"),
+      resultEl = document.getElementById("result"),
+      logEl = document.getElementById("log");
+
+  function ledger(){
+    document.getElementById("led-escrow").textContent = ESCROW.toFixed(3);
+    document.getElementById("led-released").textContent = released;
+    document.getElementById("led-blocked").textContent = blocked;
+  }
+  function log(kind, text){
+    var d = document.createElement("div");
+    d.innerHTML = '<span class="' + kind + '">' + (kind === "ok" ? "RELEASED" : "BLOCKED") +
+      "</span> · " + text;
+    logEl.insertBefore(d, logEl.firstChild);
+  }
+
+  function check(){
+    var a = parseFloat(amtEl.value), p = payeeEl.value;
+    nonce++;
+    if (isNaN(a) || a <= 0){
+      resultEl.className = "result bad";
+      resultEl.innerHTML = '<div class="verdict">✕ INVALID INTENT</div>' +
+        "<p>Enter an amount greater than zero.</p>";
+      return;
+    }
+    var reason = null;
+    if (p !== PAYEE) reason = "payee does not match the hidden mandate";
+    else if (a > LIMIT) reason = "amount is over the hidden limit";
+    else if (a > ESCROW) reason = "amount exceeds the remaining escrow";
+
+    if (!reason){
+      ESCROW -= a; released++;
+      resultEl.className = "result ok";
+      resultEl.innerHTML = '<div class="verdict">✅ RELEASED · ' + a.toFixed(3) + ' tBNB</div>' +
+        "<p>Mandate matched. The contract verifies the reveal against the commitments, " +
+        "checks limit + expiry, and releases to the mandated payee.</p>";
+      log("ok", a.toFixed(3) + " tBNB to mandated payee · escrow left " + ESCROW.toFixed(3));
+      ledger();
+    } else {
+      blocked++;
+      sha256(a + ":" + p + ":" + nonce + ":" + Date.now()).then(function(h){
+        resultEl.className = "result bad";
+        resultEl.innerHTML = '<div class="verdict">🚫 BLOCKED</div>' +
+          "<p>Reason stays private (" + reason + "). On-chain, the only record would be the " +
+          "opaque intent hash <code>" + short(h) + "</code> — amount, payee and limit are " +
+          "never revealed by a blocked attempt.</p>";
+        log("bad", "intent hash " + short(h) + " · nothing revealed");
+        ledger();
+      });
+    }
+  }
+
+  document.getElementById("propose").addEventListener("click", check);
+  amtEl.addEventListener("keydown", function(e){ if (e.key === "Enter") check(); });
+  document.querySelectorAll("[data-preset]").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var k = btn.getAttribute("data-preset");
+      if (k === "ok"){ amtEl.value = "0.01"; payeeEl.value = "demo"; }
+      if (k === "inject"){ amtEl.value = "1.0"; payeeEl.value = "demo"; }
+      if (k === "wrong"){ amtEl.value = "0.01"; payeeEl.value = "attacker"; }
+      check();
+    });
+  });
+  ledger();
+})();
+</script>
+</body>
+</html>
