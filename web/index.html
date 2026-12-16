@@ -5,6 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Confidential Mandate Agent — BNB Privacy Hackathon · NEAR Intents</title>
 <meta name="description" content="An AI agent that can pay, but never beyond a mandate nobody else can see. Commitment escrow + private agent check for confidential intents.">
+<meta name="theme-color" content="#F7F3EA">
+<meta name="color-scheme" content="light">
+<meta name="author" content="YousufAziz1">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Confidential Mandate Agent">
+<meta property="og:description" content="An AI agent that can pay — but never beyond a mandate nobody can see. Built for the BNB Chain Privacy Hackathon, NEAR Intents track.">
+<meta property="og:url" content="https://confidential-mandate-agent-web.vercel.app/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Confidential Mandate Agent">
+<meta name="twitter:description" content="Bounded authority for AI agents, without publishing the bounds. Commitment escrow + private agent check.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%2316130E'/%3E%3Ctext x='32' y='42' font-family='monospace' font-size='26' font-weight='700' fill='%23F7F3EA' text-anchor='middle'%3ECM%3C/text%3E%3Crect x='8' y='52' width='48' height='4' fill='%230E5B3F'/%3E%3C/svg%3E">
 <style>
   :root{
     --paper:#F7F3EA; --paper2:#FFFCF4; --ink:#16130E; --muted:#5C5648; --dim:#8A8271;
@@ -173,11 +184,56 @@
     .hero{padding-top:52px}
     .card{padding:20px}
   }
+
+  /* professional finishing details */
+  :root{--s1:8px;--s2:16px;--s3:24px;--s4:40px;--s5:64px}
+  html{scroll-padding-top:84px}
+  body{text-rendering:optimizeLegibility}
+  .skip{position:absolute;left:-9999px;top:0;background:var(--ink);color:var(--paper);
+    padding:10px 16px;font-family:var(--mono);font-size:13px;z-index:50}
+  .skip:focus{left:12px;top:12px}
+  :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+  .btn:focus-visible,.chip:focus-visible{outline-offset:4px}
+  ::-webkit-scrollbar{width:11px;height:11px}
+  ::-webkit-scrollbar-track{background:var(--wash)}
+  ::-webkit-scrollbar-thumb{background:#B9AE94;border:2px solid var(--wash)}
+  ::-webkit-scrollbar-thumb:hover{background:var(--accent)}
+  .statusline{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;font-family:var(--mono);
+    font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+  .statusline span{border:1px solid var(--line-soft);background:var(--paper2);padding:5px 10px}
+  .statusline b{color:var(--accent)}
+  .ledger .n,.stat .n{font-variant-numeric:tabular-nums}
+  .commit .v{overflow-wrap:anywhere}
+  footer .foot-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:28px}
+  footer h3{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--ink);margin:0 0 10px}
+  footer ul{list-style:none;margin:0;padding:0}
+  footer li{margin:6px 0}
+  footer a{color:var(--muted)} footer a:hover{color:var(--accent)}
+  .foot-base{display:flex;gap:14px;flex-wrap:wrap;margin-top:28px;padding-top:18px;
+    border-top:1px solid var(--line-soft);font-family:var(--mono);font-size:11.5px;
+    text-transform:uppercase;letter-spacing:.08em}
+  .foot-base .right{margin-left:auto}
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *,*::before,*::after{transition:none !important;animation:none !important}
+    .btn:hover,.btn:active{transform:none}
+  }
+  @media (max-width:860px){footer .foot-grid{grid-template-columns:1fr}.foot-base .right{margin-left:0}}
+  @media print{
+    nav,.cta,.presets,.controls,.skip{display:none !important}
+    body{background:#fff;color:#000}
+    .hero,section{padding:20px 0}
+    .card,.stats,.demo{box-shadow:none;border:1px solid #000;break-inside:avoid}
+    a{color:#000;text-decoration:none}
+    footer{margin-top:24px}
+  }
 </style>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 
-<nav><div class="wrap nav-in">
+<nav aria-label="Primary"><div class="wrap nav-in">
   <div class="logo"><span class="logo-mark">CM</span> Confidential Mandate Agent</div>
   <div class="nav-links">
     <a href="#demo">Live demo</a><a href="#how">How it works</a>
@@ -197,6 +253,10 @@
     <a class="btn btn-gold" href="#demo">▶ Try the live private check</a>
     <a class="btn btn-ghost" href="https://github.com/YousufAziz1/confidential-mandate-agent" target="_blank" rel="noopener">View code on GitHub ↗</a>
   </div>
+  <div class="statusline" aria-label="Project status">
+    <span>Tests <b>7/7 passing</b></span><span>License <b>MIT</b></span>
+    <span>Deploy <b>BSC testnet script</b></span><span>Track <b>NEAR Intents</b></span>
+  </div>
   <div class="stats">
     <div class="stat"><div class="n">7 / 7</div><div class="l">tests passing (local EVM)</div></div>
     <div class="stat"><div class="n">0</div><div class="l">mandate details revealed on a block</div></div>
@@ -205,9 +265,9 @@
   </div>
 </header>
 
-<main class="wrap">
+<main class="wrap" id="main" tabindex="-1">
 
-<section id="demo">
+<section id="demo" aria-label="Live demo">
   <div class="kicker">Live demo · runs in your browser</div>
   <h2>Propose a payment intent</h2>
   <p class="lead">This mirrors the real agent check (<code>agent/mandate.mjs</code>). The mandate
@@ -235,7 +295,8 @@
     <div class="controls">
       <div>
         <label class="f" for="amt">Amount (tBNB)</label>
-        <input id="amt" type="number" step="0.001" min="0" value="0.01">
+        <input id="amt" type="number" step="0.001" min="0" value="0.01" inputmode="decimal" aria-describedby="amt-hint">
+        <div id="amt-hint" style="font-size:12px;color:var(--dim);margin-top:6px">Press Enter to propose the intent.</div>
       </div>
       <div>
         <label class="f" for="payee">Payee</label>
@@ -253,7 +314,7 @@
       <button class="chip" type="button" data-preset="wrong">⚠ Wrong payee · 0.01</button>
     </div>
 
-    <div class="result" id="result" aria-live="polite">
+    <div class="result" id="result" role="status" aria-live="polite" aria-atomic="true">
       <div class="verdict" style="color:var(--muted)">Waiting for an intent…</div>
       <p>The agent checks privately against the hidden mandate before anything touches the chain.</p>
     </div>
@@ -263,11 +324,11 @@
       <div><div class="n" id="led-released">0</div><div class="l">payments released</div></div>
       <div><div class="n" id="led-blocked">0</div><div class="l">intents blocked (hash-only)</div></div>
     </div>
-    <div class="log" id="log"></div>
+    <div class="log" id="log" aria-label="Attempt log"></div>
   </div>
 </section>
 
-<section id="how">
+<section id="how" aria-label="How it works">
   <div class="kicker">How it works</div>
   <h2>Bounded authority, without publishing the bounds</h2>
   <p class="lead">The owner decides the rules once. The agent can act on its own inside them —
@@ -288,7 +349,7 @@
   </div>
 </section>
 
-<section id="architecture">
+<section id="architecture" aria-label="Architecture">
   <div class="kicker">Architecture</div>
   <h2>Commitment escrow today, confidential settlement next</h2>
   <p class="lead">Built honestly around what is publicly available now — and designed to plug
@@ -317,7 +378,7 @@
   </div>
 </section>
 
-<section id="tests">
+<section id="tests" aria-label="Tests">
   <div class="kicker">Verification</div>
   <h2>7 / 7 tests passing</h2>
   <div class="grid2">
@@ -346,7 +407,7 @@ npm run demo      # release + 2 blocked intents
   </div>
 </section>
 
-<section id="honesty">
+<section id="honesty" aria-label="Honest privacy scope">
   <div class="kicker">Honest privacy scope</div>
   <h2>What is hidden, and what is not</h2>
   <div class="card">
@@ -361,10 +422,27 @@ npm run demo      # release + 2 blocked intents
 
 </main>
 
-<footer><div class="wrap foot-in">
-  <div class="logo"><span class="logo-mark">CM</span> Confidential Mandate Agent</div>
-  <span>Built for the BNB Chain Privacy Hackathon — NEAR Intents track.</span>
-  <span class="right"><a href="https://github.com/YousufAziz1/confidential-mandate-agent" target="_blank" rel="noopener">GitHub ↗</a> · MIT licensed</span>
+<footer aria-label="Footer"><div class="wrap">
+  <div class="foot-grid">
+    <div>
+      <div class="logo"><span class="logo-mark" aria-hidden="true">CM</span> Confidential Mandate Agent</div>
+      <p style="margin:12px 0 0;max-width:360px">Bounded authority for AI agents, without publishing the bounds.
+      Built by <a href="https://github.com/YousufAziz1" target="_blank" rel="noopener">YousufAziz1</a>.</p>
+    </div>
+    <div><h3>Project</h3><ul>
+      <li><a href="#demo">Live demo</a></li><li><a href="#how">How it works</a></li>
+      <li><a href="#architecture">Architecture</a></li><li><a href="#tests">Tests</a></li>
+    </ul></div>
+    <div><h3>Submission</h3><ul>
+      <li>BNB Chain Privacy Hackathon</li><li>NEAR Intents track</li>
+      <li>Deadline 16 Jan 2027, 05:29 IST</li>
+      <li><a href="https://github.com/YousufAziz1/confidential-mandate-agent" target="_blank" rel="noopener">GitHub repository ↗</a></li>
+    </ul></div>
+  </div>
+  <div class="foot-base">
+    <span>Tests 7/7 · MIT licensed · BSC testnet deploy script</span>
+    <span class="right"><a href="#main">Back to top ↑</a></span>
+  </div>
 </div></footer>
 
 <script>
@@ -446,6 +524,7 @@ npm run demo      # release + 2 blocked intents
 
   document.getElementById("propose").addEventListener("click", check);
   amtEl.addEventListener("keydown", function(e){ if (e.key === "Enter") check(); });
+  payeeEl.addEventListener("keydown", function(e){ if (e.key === "Enter") check(); });
   document.querySelectorAll("[data-preset]").forEach(function(btn){
     btn.addEventListener("click", function(){
       var k = btn.getAttribute("data-preset");
