@@ -1,0 +1,24 @@
+
+> confidential-mandate-agent@0.1.0 demo
+> node agent/agent.mjs
+
+
+Error: Cannot find module '../binaries/uws_linux_x64_137.node'
+Require stack:
+- /home/hatch/workspace/confidential-mandate/node_modules/ganache/node_modules/@trufflesuite/uws-js-unofficial/src/uws.js
+- /home/hatch/workspace/confidential-mandate/node_modules/ganache/dist/node/core.js
+Falling back to a NodeJS implementation; performance may be degraded.
+
+
+contract deployed (local EVM): 0x432543325166c1d1E2fc4bCBc6D0377Eb79CA7A5
+mandate created: 0.05 escrowed; on-chain sees only commitments:
+  payeeCommitment  0xc589103a61cf0512bc3c2e39916ce205f954f80bd1778c8134e32ca3ddc7375c
+  limitCommitment  0x6f5acf1a94a942256ced80dcc33a558487073c4937790699358dab533c6bcf1f (limit itself stays private)
+compliant 0.01 payment: RELEASED 0.01 to payee.
+prompt-injected 1.0 payment: BLOCKED (over_limit, owner-only detail). On-chain: intent hash 0x48b561588554c2df… only.
+wrong-payee 0.005 payment: BLOCKED (wrong_payee, owner-only detail). On-chain: intent hash 0x9f310964231cb9b8… only.
+final state: escrowed=0.05 released=0.01 releasedCount=1 blockedCount=2
+payee balance check: 1000.01 (started at 1000 local)
+
+NEAR Intents 1Click dry quote (no funds move)…
+dry quote unavailable: fetch failed

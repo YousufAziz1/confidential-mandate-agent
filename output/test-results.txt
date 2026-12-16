@@ -1,0 +1,8 @@
+ok - compliant payment released
+ok - over-limit payment reverts even with correct reveal
+ok - wrong salt reveal reverts
+ok - non-agent cannot propose or record blocked
+ok - blocked attempt recorded as hash only, counters move, funds don't
+ok - agent private check: wrong payee / expired / over limit
+ok - owner refund returns remaining escrow, then mandate is closed
+7 tests passed
